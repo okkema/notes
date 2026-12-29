@@ -104,7 +104,7 @@ module "service_account" {
   source  = "app.terraform.io/okkema/service_account/google"
   version = "~> 0.1"
 
-  account_id = var.github_repository
+  account_id = "${var.github_repository}-ocr"
   project    = module.project.project_id
 }
 
