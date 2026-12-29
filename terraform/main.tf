@@ -141,8 +141,8 @@ module "ocr" {
   timeout_seconds  = 300
   environment_variables = {
     SENTRY_DSN      = module.sentry.dsn
-    BUCKET_URL      = var.cloudflare_r2_endpoint_url
-    UNPAYWALL_EMAIL = var.google_unpaywall_email
+    BUCKET_URL      = "https://${var.cloudflare_account_id}.r2.cloudflarestorage.com"
+    UNPAYWALL_EMAIL = var.unpaywall_email
   }
   secrets = {
     AWS_ACCESS_KEY_ID     = "aws-access-key-id"
