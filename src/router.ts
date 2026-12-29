@@ -25,7 +25,7 @@ export async function handleRequest(
 			if (request.method === "POST") return handleShare(request, submit)
 			if (request.method === "GET") return fetchInstallPage()
 		}
-		if (base === subdomain) return fetchDirectory(root, env)
+		if (base === subdomain && request.method === "GET") return fetchDirectory(root, env)
 	}
 	return fetchNotebook(base, pathname, env)
 }
