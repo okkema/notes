@@ -1,0 +1,57 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }))
+vi.mock("@okkema/worker/google", () => ({
+	GoogleFunction: () => ({ fetch: fetchMock }),
+}))
+
+import { fetchOcr, submitOcr } from "./ocr"
+
+const env = {
+	GOOGLE_CREDENTIALS: "creds",
+	GOOGLE_FUNCTION_URL_OCR: "https://example.com/ocr",
+} as any
+
+describe("submitOcr", () => {
+	beforeEach(() => fetchMock.mockReset())
+
+	it("posts only the doi to the Google function and returns its response", async () => {
+		fetchMock.mockImplementation(() => Promise.resolve(new Response("OK", { status: 201 })))
+
+		const response = await submitOcr("10.1234/test", env)
+
+		expect(response.status).toBe(201)
+		expect(await response.text()).toBe("OK")
+		expect(fetchMock).toHaveBeenCalledOnce()
+		const init = fetchMock.mock.calls[0][0]
+		expect(init.method).toBe("POST")
+		expect(init.body).toBeInstanceOf(FormData)
+		expect(init.body.get("doi")).toBe("10.1234/test")
+		expect(init.body.get("file")).toBeNull()
+	})
+})
+
+describe("fetchOcr", () => {
+	it("validates the doi before submitting", async () => {
+		const submit = vi.fn()
+		const missing = await fetchOcr(new Request("https://private.example.com/doi/"), env, submit)
+		const invalid = await fetchOcr(new Request("https://private.example.com/doi/not-a-doi"), env, submit)
+		expect(missing.status).toBe(400)
+		expect(invalid.status).toBe(400)
+		expect(submit).not.toHaveBeenCalled()
+	})
+
+	it("submits the doi", async () => {
+		const submit = vi.fn().mockResolvedValue(new Response("OK", { status: 201 }))
+
+		const response = await fetchOcr(
+			new Request("https://private.example.com/doi/10.1234/test", { method: "POST" }),
+			env,
+			submit,
+		)
+
+		expect(response.status).toBe(201)
+		expect(submit).toHaveBeenCalledOnce()
+		expect(submit).toHaveBeenCalledWith("10.1234/test")
+	})
+})

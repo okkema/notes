@@ -16,3 +16,7 @@ variable "ACTIONS_GITHUB_TOKEN" {
   sensitive = true
 }
 variable "CLOUDFLARE_R2_BUCKET" {}
+
+variable "google_billing_account" {}
+
+variable "UNPAYWALL_EMAIL" {}
