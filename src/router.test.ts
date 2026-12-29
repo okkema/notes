@@ -72,6 +72,13 @@ describe("router", () => {
 		expect(submit).toHaveBeenCalledWith("10.1234/paper")
 	})
 
+	it("serves the directory on GET private root but not on POST", async () => {
+		const get = await handleRequest(new Request("https://private.example.com"), env)
+		const post = await handleRequest(new Request("https://private.example.com", { method: "POST" }), env)
+		expect(get.status).toBe(200)
+		expect(post.status).toBe(404)
+	})
+
 	it("does not route /share/confirm", async () => {
 		const submit = vi.fn()
 		const response = await handleRequest(
