@@ -142,7 +142,7 @@ module "ocr" {
   environment_variables = {
     SENTRY_DSN      = module.sentry.dsn
     BUCKET_URL      = "https://${var.cloudflare_account_id}.r2.cloudflarestorage.com"
-    UNPAYWALL_EMAIL = var.unpaywall_email
+    UNPAYWALL_EMAIL = var.UNPAYWALL_EMAIL
   }
   secrets = {
     AWS_ACCESS_KEY_ID     = "aws-access-key-id"

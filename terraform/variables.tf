@@ -19,4 +19,4 @@ variable "CLOUDFLARE_R2_BUCKET" {}
 
 variable "google_billing_account" {}
 
-variable "unpaywall_email" {}
+variable "UNPAYWALL_EMAIL" {}
