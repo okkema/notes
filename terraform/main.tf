@@ -38,13 +38,13 @@ module "bucket" {
 module "worker" {
   source     = "app.terraform.io/okkema/worker/cloudflare"
   version    = "~> 1.0"
-  depends_on = [module.bucket, module.ocr]
+  depends_on = [module.bucket]
 
   account_id          = var.cloudflare_account_id
   zone_id             = var.cloudflare_zone_id
   name                = var.github_repository
   content_file        = abspath("${path.module}/../dist/index.js")
-  hostnames           = toset(["private.${var.github_repository}"])
+  hostnames           = toset(["public.${var.github_repository}", "private.${var.github_repository}"])
   compatibility_flags = ["nodejs_compat_v2"]
   buckets = [{
     bucket_name = var.github_repository
