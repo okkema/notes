@@ -1,13 +1,12 @@
 import { GoogleFunction } from "@okkema/worker/google"
 import type { Environment } from "./environment"
 
-export async function fetchOcr(request: Request, env: Environment): Promise<Response> {
-	const url = new URL(request.url)
-	const doi = url.pathname.replace("/doi/", "")
-	if (!doi) return new Response("Missing doi", { status: 400 })
-	const search = /^\d{2}\./
-	if (!search.test(doi)) return new Response("Invalid doi", { status: 400 })
-	const body = await request.formData()
+export const DOI_PATTERN = /^\d{2}\./
+
+export type Submit = (doi: string) => Promise<Response>
+
+export async function submitOcr(doi: string, env: Environment): Promise<Response> {
+	const body = new FormData()
 	body.set("doi", doi)
 	const google = GoogleFunction(env.GOOGLE_CREDENTIALS, env.GOOGLE_FUNCTION_URL_OCR)
 	const response = await google.fetch({
@@ -15,4 +14,16 @@ export async function fetchOcr(request: Request, env: Environment): Promise<Resp
 		body: body as any,
 	})
 	return new Response(await response.text(), { status: response.status })
+}
+
+export async function fetchOcr(
+	request: Request,
+	env: Environment,
+	submit: Submit = (doi) => submitOcr(doi, env),
+): Promise<Response> {
+	const url = new URL(request.url)
+	const doi = url.pathname.replace("/doi/", "")
+	if (!doi) return new Response("Missing doi", { status: 400 })
+	if (!DOI_PATTERN.test(doi)) return new Response("Invalid doi", { status: 400 })
+	return submit(doi)
 }

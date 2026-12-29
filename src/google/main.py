@@ -17,14 +17,10 @@ def ocr_paper(request: Request):
     doi_value = (request.form.get("doi") or "").strip()
     if not doi_value:
         return "Missing doi", 400
-    file = request.files.get("file")
-    if file:
-        pdf = file.read()
-    else:
-        try:
-            pdf = unpaywall.download_pdf(doi_value, os.getenv("UNPAYWALL_EMAIL"))
-        except unpaywall.NoOpenAccessPDFException:
-            return "No open access PDF found, upload the file", 422
+    try:
+        pdf = unpaywall.download_pdf(doi_value, os.getenv("UNPAYWALL_EMAIL"))
+    except unpaywall.NoOpenAccessPDFException:
+        return "No open access PDF found", 422
 
     pages = text.extract_text(pdf)
     metadata = doi.fetch_metadata(doi_value)

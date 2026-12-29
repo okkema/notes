@@ -32,3 +32,9 @@ Rendered workspace notebooks are hosted using Cloudflare Workers, R2, and Zero T
 
 - `public` - Publicly accessible notebooks
 - `private` - Private notebooks accessible through Zero Trust
+
+### DOI notes
+
+`POST https://private.notes.okkema.org/doi/<doi>` forwards the DOI to the Google Cloud Function (`src/google/main.py`). The function downloads the open access PDF using Unpaywall, extracts page text with PyMuPDF (falling back to tesseract OCR when a page has no text layer), resolves metadata from Crossref, and writes `private/doi/<doi>.md` and `private/doi/<doi>.pdf` to R2. A 422 response means no open access PDF was found for that DOI.
+
+To send a DOI from a phone, open `https://private.notes.okkema.org/share` in Chrome and install it as a PWA ("Add to Home screen" / "Install app"). Afterwards, share a DOI link from any app using **Notes** in the share sheet: the share target sends the link's `title`, `text`, and `url` to `/share`, extracts the DOI, and starts the same OCR pipeline without uploading a PDF. The share target uses the existing Zero Trust browser session, so sign in before sharing.
