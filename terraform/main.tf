@@ -44,7 +44,7 @@ module "worker" {
   zone_id             = var.cloudflare_zone_id
   name                = var.github_repository
   content_file        = abspath("${path.module}/../dist/index.js")
-  hostnames           = ["public.${var.github_repository}", "private.${var.github_repository}"]
+  hostnames           = { private = "private.${var.github_repository}" }
   compatibility_flags = ["nodejs_compat_v2"]
   buckets = [{
     bucket_name = var.github_repository
