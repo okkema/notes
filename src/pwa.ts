@@ -4,11 +4,10 @@ const MANIFEST = {
 	start_url: "/share",
 	scope: "/",
 	display: "standalone",
-	background_color: "#ffffff",
-	theme_color: "#111827",
+	background_color: "#000000",
+	theme_color: "#000000",
 	icons: [
-		{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
-		{ src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+		{ src: "https://okkema.org/logo.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
 	],
 	share_target: {
 		action: "/share",
@@ -22,7 +21,7 @@ const MANIFEST = {
 	},
 }
 
-const STYLES = "body{font-family:system-ui,sans-serif;margin:2rem auto;max-width:32rem;padding:0 1rem;line-height:1.5}"
+const STYLES = "body{font-family:system-ui,sans-serif;margin:2rem auto;max-width:32rem;padding:0 1rem;line-height:1.5;color:#ffffff;background:#000000}"
 
 function htmlPage(title: string, body: string): Response {
 	return new Response(`<!doctype html>
@@ -30,6 +29,7 @@ function htmlPage(title: string, body: string): Response {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
 <title>${title}</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <style>${STYLES}</style>

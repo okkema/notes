@@ -25,14 +25,15 @@ describe("router", () => {
 		expect(response.status).toBe(404)
 	})
 
-	it("serves the service worker and icons on the private subdomain", async () => {
+	it("serves the service worker on the private subdomain", async () => {
 		const sw = await handleRequest(new Request("https://private.example.com/sw.js"), env)
 		expect(sw.status).toBe(200)
 		expect(sw.headers.get("Content-Type")).toBe("application/javascript")
+	})
 
-		const icon = await handleRequest(new Request("https://private.example.com/icons/icon-512.png"), env)
-		expect(icon.status).toBe(200)
-		expect(icon.headers.get("Content-Type")).toBe("image/png")
+	it("does not serve local icons", async () => {
+		const response = await handleRequest(new Request("https://private.example.com/icons/icon-512.png"), env)
+		expect(response.status).toBe(404)
 	})
 
 	it("serves the install page on GET /share", async () => {

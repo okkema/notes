@@ -1,15 +1,24 @@
 import { describe, expect, it } from "vitest"
-import { fetchIcon } from "./icons"
 import { fetchInstallPage, fetchManifest, fetchServiceWorker } from "./pwa"
 
 describe("pwa", () => {
-	it("serves a manifest with a text-only share target", async () => {
+	it("serves a manifest with the remote logo, black colors, and a text-only share target", async () => {
 		const response = await fetchManifest()
 		expect(response.headers.get("Content-Type")).toBe("application/manifest+json")
 		const manifest = await response.json()
 		expect(manifest.name).toBeTruthy()
 		expect(manifest.display).toBe("standalone")
 		expect(manifest.start_url).toBe("/share")
+		expect(manifest.background_color).toBe("#000000")
+		expect(manifest.theme_color).toBe("#000000")
+		expect(manifest.icons).toEqual([
+			{
+				src: "https://okkema.org/logo.png",
+				sizes: "512x512",
+				type: "image/png",
+				purpose: "any maskable",
+			},
+		])
 		expect(manifest.share_target).toEqual({
 			action: "/share",
 			method: "POST",
@@ -20,7 +29,6 @@ describe("pwa", () => {
 				url: "url",
 			},
 		})
-		expect(manifest.icons).toHaveLength(2)
 	})
 
 	it("serves a service worker with a fetch listener", async () => {
@@ -29,19 +37,15 @@ describe("pwa", () => {
 		expect(await response.text()).toContain('addEventListener("fetch"')
 	})
 
-	it("serves an install page wired to the manifest and service worker", async () => {
+	it("serves an install page with white text on black wired to the manifest and service worker", async () => {
 		const response = await fetchInstallPage()
 		expect(response.headers.get("Content-Type")).toBe("text/html")
 		const html = await response.text()
 		expect(html).toContain('rel="manifest"')
 		expect(html).toContain('href="/manifest.webmanifest"')
 		expect(html).toContain('register("/sw.js")')
-	})
-
-	it("serves png icons", async () => {
-		const response = await fetchIcon(192)
-		expect(response.headers.get("Content-Type")).toBe("image/png")
-		const bytes = new Uint8Array(await response.arrayBuffer())
-		expect(Array.from(bytes.slice(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+		expect(html).toContain('name="theme-color" content="#000000"')
+		expect(html).toContain("color:#ffffff")
+		expect(html).toContain("background:#000000")
 	})
 })

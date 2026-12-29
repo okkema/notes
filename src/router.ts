@@ -1,6 +1,5 @@
 import { fetchDirectory } from "./directory"
 import type { Environment } from "./environment"
-import { fetchIcon } from "./icons"
 import { fetchNotebook } from "./notebook"
 import { fetchOcr, submitOcr, type Submit } from "./ocr"
 import { fetchInstallPage, fetchManifest, fetchServiceWorker } from "./pwa"
@@ -22,8 +21,6 @@ export async function handleRequest(
 			return fetchOcr(request, env, submit)
 		if (pathname === "/manifest.webmanifest") return fetchManifest()
 		if (pathname === "/sw.js") return fetchServiceWorker()
-		if (pathname === "/icons/icon-192.png") return fetchIcon(192)
-		if (pathname === "/icons/icon-512.png") return fetchIcon(512)
 		if (pathname === "/share") {
 			if (request.method === "POST") return handleShare(request, submit)
 			if (request.method === "GET") return fetchInstallPage()
