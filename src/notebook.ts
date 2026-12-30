@@ -47,6 +47,9 @@ const STYLES = `
 	header { margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #8884; }
 	h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 0.5rem; }
 	.meta { color: #888; font-size: 0.9rem; margin: 0.25rem 0; }
+	.frontmatter { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; margin: 0.75rem 0 0; font-size: 0.85rem; }
+	.frontmatter dt { color: #888; }
+	.frontmatter dd { margin: 0; overflow-wrap: anywhere; }
 	a { color: #4a90d9; }
 	h2 { font-size: 1rem; color: #888; font-weight: 500; margin-top: 2rem; }
 	p { overflow-wrap: anywhere; }
@@ -61,6 +64,9 @@ function renderMarkdown(text: string): string {
 		meta.pdf ? `<a href="${escapeHtml(meta.pdf)}">PDF</a>` : "",
 		meta.url ? `<a href="${escapeHtml(meta.url)}">DOI</a>` : "",
 	].filter(Boolean).join(" · ")
+	const fields = Object.entries(meta)
+		.map(([key, value]) => `<dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`)
+		.join("")
 	return `<!doctype html>
 <html lang="en">
 <head>
@@ -74,6 +80,7 @@ function renderMarkdown(text: string): string {
 <h1>${escapeHtml(title)}</h1>
 ${byline ? `<p class="meta">${byline}</p>` : ""}
 ${links ? `<p class="meta">${links}</p>` : ""}
+${fields ? `<dl class="frontmatter">${fields}</dl>` : ""}
 </header>
 <main>${marked.parse(body)}</main>
 </body>

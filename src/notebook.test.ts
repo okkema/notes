@@ -50,12 +50,28 @@ describe("fetchNotebook", () => {
 		expect(html).toContain("Emmanuel Joseph Sieyès: The Essential Political Writings")
 		expect(html).toContain('<a href="https://private.notes.okkema.org/doi/10.1163/9789004273993_003.pdf">PDF</a>')
 		expect(html).toContain('<a href="https://doi.org/10.1163/9789004273993_003">DOI</a>')
+		expect(html).toContain('<dl class="frontmatter">')
+		for (const field of ["title", "authors", "journal", "year", "doi", "url", "pdf"]) {
+			expect(html).toContain(`<dt>${field}</dt>`)
+		}
+		expect(html).toContain("<dt>doi</dt><dd>10.1163/9789004273993_003</dd>")
 		expect(html).toContain("What is the third estate?")
 		expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;")
 		expect(html).not.toContain("<script>")
 		expect(html).toContain('<a href="https://example.org/more">Read more</a>')
 		expect(html).toContain("Bad")
 		expect(html).not.toContain("javascript:")
+	})
+
+	it("escapes frontmatter values in the metadata block", async () => {
+		const text = '---\ntitle: "<script>alert(1)</script>"\n---\n\nBody\n'
+		const env = envWith({ "private/doi/10.1000/example.md": object(text) })
+
+		const response = await fetchNotebook("private/doi/10.1000/example", "/doi/10.1000/example", env)
+		const html = await response.text()
+
+		expect(html).toContain("<dt>title</dt><dd>&lt;script&gt;alert(1)&lt;/script&gt;</dd>")
+		expect(html).not.toContain("<script>")
 	})
 
 	it("prefers an exact object over generated HTML", async () => {
