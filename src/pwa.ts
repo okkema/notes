@@ -2,7 +2,7 @@ const MANIFEST = {
 	name: "Notes",
 	short_name: "Notes",
 	start_url: "/share",
-	scope: "/",
+	scope: "/share",
 	display: "standalone",
 	background_color: "#000000",
 	theme_color: "#000000",

@@ -9,6 +9,7 @@ describe("pwa", () => {
 		expect(manifest.name).toBeTruthy()
 		expect(manifest.display).toBe("standalone")
 		expect(manifest.start_url).toBe("/share")
+		expect(manifest.scope).toBe("/share")
 		expect(manifest.background_color).toBe("#000000")
 		expect(manifest.theme_color).toBe("#000000")
 		expect(manifest.icons).toEqual([
