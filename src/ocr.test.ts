@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }))
+const { fetchMock, captureExceptionMock } = vi.hoisted(() => ({
+	fetchMock: vi.fn(),
+	captureExceptionMock: vi.fn(),
+}))
 vi.mock("@okkema/worker/google", () => ({
 	GoogleFunction: () => ({ fetch: fetchMock }),
+}))
+vi.mock("@sentry/cloudflare", () => ({
+	captureException: captureExceptionMock,
 }))
 
 import { fetchOcr, submitOcr } from "./ocr"
@@ -13,7 +19,10 @@ const env = {
 } as any
 
 describe("submitOcr", () => {
-	beforeEach(() => fetchMock.mockReset())
+	beforeEach(() => {
+		fetchMock.mockReset()
+		captureExceptionMock.mockReset()
+	})
 
 	it("posts only the doi to the Google function and returns its response", async () => {
 		fetchMock.mockImplementation(() => Promise.resolve(new Response("OK", { status: 201 })))
@@ -22,12 +31,28 @@ describe("submitOcr", () => {
 
 		expect(response.status).toBe(201)
 		expect(await response.text()).toBe("OK")
+		expect(captureExceptionMock).not.toHaveBeenCalled()
 		expect(fetchMock).toHaveBeenCalledOnce()
 		const init = fetchMock.mock.calls[0][0]
 		expect(init.method).toBe("POST")
 		expect(init.body).toBeInstanceOf(FormData)
 		expect(init.body.get("doi")).toBe("10.1234/test")
 		expect(init.body.get("file")).toBeNull()
+	})
+
+	it("reports upstream failures to Sentry and returns the upstream response", async () => {
+		fetchMock.mockImplementation(() => Promise.resolve(new Response("Internal Server Error", { status: 500 })))
+
+		const response = await submitOcr("10.1234/test", env)
+
+		expect(response.status).toBe(500)
+		expect(await response.text()).toBe("Internal Server Error")
+		expect(captureExceptionMock).toHaveBeenCalledOnce()
+		const [error, options] = captureExceptionMock.mock.calls[0]
+		expect(error).toBeInstanceOf(Error)
+		expect(error.message).toContain("500")
+		expect(error.message).toContain("Internal Server Error")
+		expect(options.extra).toEqual({ doi: "10.1234/test", status: 500 })
 	})
 })
 

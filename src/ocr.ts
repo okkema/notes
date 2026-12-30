@@ -1,3 +1,4 @@
+import { captureException } from "@sentry/cloudflare"
 import { GoogleFunction } from "@okkema/worker/google"
 import type { Environment } from "./environment"
 
@@ -13,7 +14,13 @@ export async function submitOcr(doi: string, env: Environment): Promise<Response
 		method: "POST",
 		body: body as any,
 	})
-	return new Response(await response.text(), { status: response.status })
+	const text = await response.text()
+	if (!response.ok) {
+		captureException(new Error(`OCR failed with status ${response.status}: ${text}`), {
+			extra: { doi, status: response.status },
+		})
+	}
+	return new Response(text, { status: response.status })
 }
 
 export async function fetchOcr(
