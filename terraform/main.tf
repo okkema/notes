@@ -2,14 +2,12 @@ locals {
   secrets = {
     "TF_API_TOKEN" : var.TF_API_TOKEN,
     "ACTIONS_GITHUB_TOKEN" : var.ACTIONS_GITHUB_TOKEN
-    "CLOUDFLARE_R2_ACCESS_KEY" : var.cloudflare_r2_access_key
-    "CLOUDFLARE_R2_SECRET_KEY" : var.cloudflare_r2_secret_key
     "CLOUDFLARE_R2_BUCKET" : var.CLOUDFLARE_R2_BUCKET
     "CLOUDFLARE_ACCOUNT_ID" : var.cloudflare_account_id
   }
   ocr_secrets = {
-    "aws-access-key-id" : var.cloudflare_r2_access_key
-    "aws-secret-access-key" : var.cloudflare_r2_secret_key
+    "aws-access-key-id" : module.bucket_key.access_key_id
+    "aws-secret-access-key" : module.bucket_key.secret_access_key
     "r2-bucket" : var.CLOUDFLARE_R2_BUCKET
   }
   zip_file = abspath("${path.module}/../dist/notes.zip")
@@ -33,6 +31,13 @@ module "bucket" {
 
   account_id = var.cloudflare_account_id
   name       = var.github_repository
+}
+
+module "bucket_key" {
+  source      = "./bucket_key"
+  account_id  = var.cloudflare_account_id
+  bucket_name = module.bucket.name
+  name        = var.github_repository
 }
 
 module "worker" {
