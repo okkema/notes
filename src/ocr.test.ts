@@ -27,7 +27,7 @@ describe("submitOcr", () => {
 	it("posts only the doi to the Google function and returns its response", async () => {
 		fetchMock.mockImplementation(() => Promise.resolve(new Response("OK", { status: 201 })))
 
-		const response = await submitOcr("10.1234/test", env)
+		const response = await submitOcr({ doi: "10.1234/test" }, env)
 
 		expect(response.status).toBe(201)
 		expect(await response.text()).toBe("OK")
@@ -37,13 +37,26 @@ describe("submitOcr", () => {
 		expect(init.method).toBe("POST")
 		expect(init.body).toBeInstanceOf(FormData)
 		expect(init.body.get("doi")).toBe("10.1234/test")
-		expect(init.body.get("file")).toBeNull()
+		expect(init.body.get("doi_hint")).toBeNull()
+		expect(init.body.get("raw_key")).toBeNull()
+	})
+
+	it("forwards the raw key and doi hint to the Google function", async () => {
+		fetchMock.mockImplementation(() => Promise.resolve(new Response("OK", { status: 201 })))
+
+		const response = await submitOcr({ rawKey: "private/raw/abc.pdf", doiHint: "10.1234/test" }, env)
+
+		expect(response.status).toBe(201)
+		const init = fetchMock.mock.calls[0][0]
+		expect(init.body.get("doi")).toBeNull()
+		expect(init.body.get("doi_hint")).toBe("10.1234/test")
+		expect(init.body.get("raw_key")).toBe("private/raw/abc.pdf")
 	})
 
 	it("reports upstream failures to Sentry and returns the upstream response", async () => {
 		fetchMock.mockImplementation(() => Promise.resolve(new Response("Internal Server Error", { status: 500 })))
 
-		const response = await submitOcr("10.1234/test", env)
+		const response = await submitOcr({ doi: "10.1234/test" }, env)
 
 		expect(response.status).toBe(500)
 		expect(await response.text()).toBe("Internal Server Error")
@@ -52,7 +65,12 @@ describe("submitOcr", () => {
 		expect(error).toBeInstanceOf(Error)
 		expect(error.message).toContain("500")
 		expect(error.message).toContain("Internal Server Error")
-		expect(options.extra).toEqual({ doi: "10.1234/test", status: 500 })
+		expect(options.extra).toEqual({
+			doi: "10.1234/test",
+			doiHint: undefined,
+			rawKey: undefined,
+			status: 500,
+		})
 	})
 })
 
@@ -77,6 +95,6 @@ describe("fetchOcr", () => {
 
 		expect(response.status).toBe(201)
 		expect(submit).toHaveBeenCalledOnce()
-		expect(submit).toHaveBeenCalledWith("10.1234/test")
+		expect(submit).toHaveBeenCalledWith({ doi: "10.1234/test" })
 	})
 })

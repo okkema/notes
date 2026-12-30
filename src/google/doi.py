@@ -1,4 +1,28 @@
+import re
+from urllib.parse import unquote
+
 import requests
+
+DOI_RE = re.compile(r"10\.\d{4,9}(?:/|%2F)[^\s\"'<>#?]+", re.IGNORECASE)
+
+
+def find_dois(*values: str | None) -> list[str]:
+    found: list[str] = []
+    for value in values:
+        if not value:
+            continue
+        for match in DOI_RE.finditer(value):
+            doi = unquote(match.group(0))
+            doi = re.sub(r"\.pdf$", "", doi, flags=re.IGNORECASE)
+            doi = re.sub(r"[.,;]+$", "", doi)
+            if re.match(r"^\d{2}\.", doi) and doi not in found:
+                found.append(doi)
+    return found
+
+
+def find_doi(*values: str | None) -> str | None:
+    found = find_dois(*values)
+    return found[0] if found else None
 
 
 def _authors(message: dict) -> str:
