@@ -1,5 +1,6 @@
 import { fetchDirectory } from "./directory"
 import type { Environment } from "./environment"
+import { fetchIcon } from "./icons"
 import { fetchNotebook } from "./notebook"
 import { fetchOcr, submitOcr, type Submit } from "./ocr"
 import { fetchInstallPage, fetchManifest, fetchServiceWorker } from "./pwa"
@@ -16,6 +17,10 @@ export async function handleRequest(
 	const subdomain = parts.shift()
 	const root = parts.join(".")
 	const base = `${subdomain}${pathname.replace(/\/$/, "")}` // remove trailing slash
+	if (subdomain === "public") {
+		if (pathname === "/icons/icon-192.png") return fetchIcon(192)
+		if (pathname === "/icons/icon-512.png") return fetchIcon(512)
+	}
 	if (subdomain === "private") {
 		if (request.method === "POST" && pathname.startsWith("/doi/"))
 			return fetchOcr(request, env, submit)
