@@ -68,38 +68,17 @@ module "worker" {
 
 module "application" {
   source     = "app.terraform.io/okkema/application/cloudflare"
-  version    = "~> 1.0"
+  version    = "~> 1.3"
   depends_on = [module.worker, module.role]
 
   account_id = var.cloudflare_account_id
   zone_id    = var.cloudflare_zone_id
   name       = "private.${var.github_repository}"
   role       = local.role
-}
 
-# Chrome's WebAPK server fetches the manifest and icons without the user's Access
-# session. Expose only the static install assets; /share POST and /doi/* stay protected.
-resource "cloudflare_zero_trust_access_policy" "pwa_public" {
-  account_id = var.cloudflare_account_id
-  name       = "Private Notes PWA install assets"
-  decision   = "bypass"
-  include    = [{ everyone = {} }]
-}
-
-resource "cloudflare_zero_trust_access_application" "pwa_public" {
-  account_id           = var.cloudflare_account_id
-  zone_id              = var.cloudflare_zone_id
-  name                 = "Private Notes PWA install assets"
-  domain               = "private.${var.github_repository}/manifest.webmanifest"
-  type                 = "self_hosted"
-  app_launcher_visible = false
-  destinations = [
-    for path in ["/manifest.webmanifest", "/sw.js", "/icons/icon-192.png", "/icons/icon-512.png"] : {
-      type = "public"
-      uri  = "private.${var.github_repository}${path}"
-    }
-  ]
-  policies = [{ id = cloudflare_zero_trust_access_policy.pwa_public.id }]
+  # Chrome's WebAPK server fetches these without the user's Access session.
+  # /share POST, /doi/*, and notebooks stay protected.
+  bypass_paths = ["/manifest.webmanifest", "/sw.js", "/icons/*"]
 }
 
 module "role" {
