@@ -36,7 +36,7 @@ module "bucket" {
 module "bucket_key" {
   source      = "./bucket_key"
   account_id  = var.cloudflare_account_id
-  bucket_name = module.bucket.name
+  bucket_name = module.bucket.id
   name        = var.github_repository
 }
 
