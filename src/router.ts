@@ -1,8 +1,8 @@
 import { API, type AuthBindings, type AuthVariables } from "@okkema/worker/api"
 import { fetchDirectory } from "./directory"
 import type { Environment } from "./environment"
+import { fetchFile } from "./file"
 import { fetchIcon } from "./icons"
-import { fetchNotebook } from "./notebook"
 import { fetchOcr, submitOcr, type Submit } from "./ocr"
 import { fetchInstallPage, fetchManifest, fetchServiceWorker } from "./pwa"
 import { handleShare } from "./share"
@@ -48,9 +48,9 @@ export function createRouter(submit?: Submit) {
 			: c.notFound()
 	})
 	app.get("*", (c) => {
-		const { pathname, subdomain, root, base } = parseRequest(c.req.raw)
+		const { subdomain, root, base } = parseRequest(c.req.raw)
 		if (subdomain === "private" && base === subdomain) return fetchDirectory(root, c.env)
-		return fetchNotebook(base, pathname, c.env)
+		return fetchFile(base, new URL(c.req.raw.url).origin, c.env)
 	})
 	return app
 }

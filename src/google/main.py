@@ -61,7 +61,7 @@ def ocr_paper(request: Request):
     bucket.upload(f"private/doi/{resolved}.md", contents.encode())
     if pdf:
         bucket.upload(f"private/doi/{resolved}.pdf", pdf)
-        if raw_key:
+        if raw_key and raw_key.startswith("private/raw/"):
             bucket.delete(raw_key)
         return "OK", 201
     return "Saved metadata only", 201
