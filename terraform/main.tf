@@ -77,6 +77,31 @@ module "application" {
   role       = local.role
 }
 
+# Chrome's WebAPK server fetches the manifest and icons without the user's Access
+# session. Expose only the static install assets; /share POST and /doi/* stay protected.
+resource "cloudflare_zero_trust_access_policy" "pwa_public" {
+  account_id = var.cloudflare_account_id
+  name       = "Private Notes PWA install assets"
+  decision   = "bypass"
+  include    = [{ everyone = {} }]
+}
+
+resource "cloudflare_zero_trust_access_application" "pwa_public" {
+  account_id           = var.cloudflare_account_id
+  zone_id              = var.cloudflare_zone_id
+  name                 = "Private Notes PWA install assets"
+  domain               = "private.${var.github_repository}/manifest.webmanifest"
+  type                 = "self_hosted"
+  app_launcher_visible = false
+  destinations = [
+    for path in ["/manifest.webmanifest", "/sw.js", "/icons/icon-192.png", "/icons/icon-512.png"] : {
+      type = "public"
+      uri  = "private.${var.github_repository}${path}"
+    }
+  ]
+  policies = [{ id = cloudflare_zero_trust_access_policy.pwa_public.id }]
+}
+
 module "role" {
   source  = "app.terraform.io/okkema/role/auth0"
   version = "~> 0.2"
