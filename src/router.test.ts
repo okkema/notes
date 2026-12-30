@@ -31,7 +31,15 @@ describe("router", () => {
 		expect(sw.headers.get("Content-Type")).toBe("application/javascript")
 	})
 
-	it("does not serve local icons", async () => {
+	it.each([192, 512] as const)("serves the %i png icon on the public subdomain", async (size) => {
+		const response = await handleRequest(new Request(`https://public.example.com/icons/icon-${size}.png`), env)
+		expect(response.status).toBe(200)
+		expect(response.headers.get("Content-Type")).toBe("image/png")
+		const bytes = new Uint8Array(await response.arrayBuffer())
+		expect(Array.from(bytes.slice(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+	})
+
+	it("does not serve local icons on the private subdomain", async () => {
 		const response = await handleRequest(new Request("https://private.example.com/icons/icon-512.png"), env)
 		expect(response.status).toBe(404)
 	})

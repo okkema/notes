@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { fetchInstallPage, fetchManifest, fetchServiceWorker } from "./pwa"
 
 describe("pwa", () => {
-	it("serves a manifest with the remote logo, black colors, and a text-only share target", async () => {
+	it("serves a manifest with public 192 and 512 icons, black colors, and a text-only share target", async () => {
 		const response = await fetchManifest()
 		expect(response.headers.get("Content-Type")).toBe("application/manifest+json")
 		const manifest = await response.json()
@@ -13,7 +13,13 @@ describe("pwa", () => {
 		expect(manifest.theme_color).toBe("#000000")
 		expect(manifest.icons).toEqual([
 			{
-				src: "https://okkema.org/logo.png",
+				src: "https://public.notes.okkema.org/icons/icon-192.png",
+				sizes: "192x192",
+				type: "image/png",
+				purpose: "any maskable",
+			},
+			{
+				src: "https://public.notes.okkema.org/icons/icon-512.png",
 				sizes: "512x512",
 				type: "image/png",
 				purpose: "any maskable",

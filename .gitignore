@@ -3,6 +3,7 @@ node_modules
 __pycache__
 .ipynb_checkpoints
 dist
+.build
 python/*
 !python/README.md
 workspaces/*
