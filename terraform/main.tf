@@ -38,7 +38,7 @@ module "bucket" {
 module "worker" {
   source     = "app.terraform.io/okkema/worker/cloudflare"
   version    = "~> 1.0"
-  depends_on = [module.bucket, module.ocr]
+  depends_on = [module.bucket]
 
   account_id          = var.cloudflare_account_id
   zone_id             = var.cloudflare_zone_id
