@@ -20,3 +20,11 @@ s3 = boto3.client(
 
 def upload(key: str, content: bytes):
     s3.upload_fileobj(BytesIO(content), BUCKET, key)
+
+
+def download(key: str) -> bytes:
+    return s3.get_object(Bucket=BUCKET, Key=key)["Body"].read()
+
+
+def delete(key: str):
+    s3.delete_object(Bucket=BUCKET, Key=key)
