@@ -69,6 +69,29 @@ def test_ocr_paper_keeps_raw_pdf_when_no_doi_found(
     mock_delete.assert_not_called()
 
 
+@patch("main.bucket.delete")
+@patch("main.bucket.upload")
+@patch("main.markdown.build", return_value="# Refreshed")
+@patch("main.doi.fetch_metadata", return_value={"title": "Paper"})
+@patch("main.text.extract_text", return_value=["Refreshed text"])
+@patch("main.bucket.download", return_value=b"%PDF-1.4 stored")
+def test_ocr_paper_keeps_stored_doi_pdf_when_reprocessing(
+    mock_download, mock_text, mock_metadata, mock_build, mock_upload, mock_delete, app
+):
+    data = {
+        "doi": "10.1000/example",
+        "doi_hint": "10.1000/example",
+        "raw_key": "private/doi/10.1000/example.pdf",
+    }
+    with app.test_request_context("/ocr", method="POST", data=data, content_type="multipart/form-data"):
+        status = main.ocr_paper(request)
+
+    assert status == ("OK", 201)
+    mock_download.assert_called_once_with("private/doi/10.1000/example.pdf")
+    mock_upload.assert_any_call("private/doi/10.1000/example.md", b"# Refreshed")
+    mock_delete.assert_not_called()
+
+
 @patch("main.bucket.upload")
 @patch("main.markdown.build", return_value="---\ntitle: Paper\n---\n")
 @patch("main.doi.fetch_metadata", return_value={"title": "Paper"})

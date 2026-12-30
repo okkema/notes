@@ -1,17 +1,18 @@
+import { escapeHtml, parseFrontmatter } from "./frontmatter"
 import type { Environment } from "./environment"
 
 function keyToUrl(root: string, key: string): string {
-  const parts = key.split("/")
-  const subdomain = parts.shift()
-  const domain = `${subdomain}.${root}`
-  return `https://${domain}/${parts.join("/")}`
+	const parts = key.split("/")
+	const subdomain = parts.shift()
+	const domain = `${subdomain}.${root}`
+	return `https://${domain}/${parts.join("/")}`
 }
 
 export async function fetchDirectory(root: string, env: Environment): Promise<Response> {
 	const results = await env.BUCKET.list()
 	let truncated = results.truncated
 	// @ts-ignore
-	let cursor = truncated ? results.cursor : undefined 
+	let cursor = truncated ? results.cursor : undefined
 	while (truncated) {
 		const next = await env.BUCKET.list({ cursor })
 		results.objects.push(...next.objects)
@@ -19,7 +20,18 @@ export async function fetchDirectory(root: string, env: Environment): Promise<Re
 		// @ts-ignore
 		cursor = next.cursor
 	}
-	const files = results.objects.sort(function(a, b) { return a.key < b.key ? -1 : 1 })
+	const markdown = results.objects
+		.filter((object) => object.key.endsWith(".md"))
+		.sort((a, b) => (a.key < b.key ? -1 : 1))
+	const entries = await Promise.all(markdown.map(async (object) => {
+		const key = object.key
+		const url = keyToUrl(root, key.replace(/\.md$/, ""))
+		const stored = await env.BUCKET.get(key)
+		const text = stored ? await stored.text() : ""
+		const { meta } = parseFrontmatter(text)
+		const title = meta.title || key.replace(/\.md$/, "")
+		return `<li><a href="${escapeHtml(url)}">${escapeHtml(title)}</a></li>`
+	}))
 	const html = `
 		<!doctype html>
 		<html>
@@ -28,9 +40,7 @@ export async function fetchDirectory(root: string, env: Environment): Promise<Re
       </head>
 			<body>
 				<ul>
-					${files.reduce(function(prev, curr) {
-						return prev + `<li><a href="${keyToUrl(root, curr.key)}">${curr.key}</a></li>`
-					}, "")}
+					${entries.join("\n")}
 				</ul>
 			</body>
 		</html>

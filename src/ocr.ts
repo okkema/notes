@@ -1,6 +1,7 @@
 import { captureException } from "@sentry/cloudflare"
 import { GoogleFunction } from "@okkema/worker/google"
 import type { Environment } from "./environment"
+import { decodeDoi, encodeDoi, privateOrigin } from "./url"
 
 export const DOI_PATTERN = /^\d{2}\./
 
@@ -37,8 +38,19 @@ export async function fetchOcr(
 	submit: Submit = (input) => submitOcr(input, env),
 ): Promise<Response> {
 	const url = new URL(request.url)
-	const doi = url.pathname.replace("/doi/", "")
+	const doi = decodeDoi(url.pathname.replace("/doi/", ""))
 	if (!doi) return new Response("Missing doi", { status: 400 })
 	if (!DOI_PATTERN.test(doi)) return new Response("Invalid doi", { status: 400 })
-	return submit({ doi })
+	const fromPdf = url.searchParams.get("from_pdf") === "1"
+	const input: SubmitInput = fromPdf
+		? { doi, doiHint: doi, rawKey: `private/doi/${doi}.pdf` }
+		: { doi }
+	const response = await submit(input)
+	if (fromPdf && response.ok) {
+		return new Response(null, {
+			status: 303,
+			headers: { Location: `${privateOrigin(url.origin)}/doi/${encodeDoi(doi)}` },
+		})
+	}
+	return response
 }

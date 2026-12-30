@@ -95,6 +95,23 @@ describe("router", () => {
 		expect(submit).toHaveBeenCalledWith({ doi: "10.1234/paper" })
 	})
 
+	it("routes reprocess requests through the submit helper and redirects", async () => {
+		const submit = vi.fn().mockResolvedValue(new Response("OK", { status: 201 }))
+
+		const response = await createRouter(submit).fetch(
+			new Request("https://private.example.com/doi/10.1234/test?from_pdf=1", { method: "POST" }),
+			env,
+		)
+
+		expect(response.status).toBe(303)
+		expect(response.headers.get("Location")).toBe("https://private.example.com/doi/10.1234/test")
+		expect(submit).toHaveBeenCalledWith({
+			doi: "10.1234/test",
+			doiHint: "10.1234/test",
+			rawKey: "private/doi/10.1234/test.pdf",
+		})
+	})
+
 	it("serves the directory on GET private root but not on POST", async () => {
 		const get = await createRouter().fetch(new Request("https://private.example.com"), env)
 		const post = await createRouter().fetch(new Request("https://private.example.com", { method: "POST" }), env)

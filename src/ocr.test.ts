@@ -97,4 +97,35 @@ describe("fetchOcr", () => {
 		expect(submit).toHaveBeenCalledOnce()
 		expect(submit).toHaveBeenCalledWith({ doi: "10.1234/test" })
 	})
+
+	it("reprocesses from the stored pdf when from_pdf=1 and redirects to the note", async () => {
+		const submit = vi.fn().mockResolvedValue(new Response("OK", { status: 201 }))
+
+		const response = await fetchOcr(
+			new Request("https://private.example.com/doi/10.1234/test?from_pdf=1", { method: "POST" }),
+			env,
+			submit,
+		)
+
+		expect(response.status).toBe(303)
+		expect(response.headers.get("Location")).toBe("https://private.example.com/doi/10.1234/test")
+		expect(submit).toHaveBeenCalledWith({
+			doi: "10.1234/test",
+			doiHint: "10.1234/test",
+			rawKey: "private/doi/10.1234/test.pdf",
+		})
+	})
+
+	it("returns the upstream response on failed reprocessing", async () => {
+		const submit = vi.fn().mockResolvedValue(new Response("Internal Server Error", { status: 500 }))
+
+		const response = await fetchOcr(
+			new Request("https://private.example.com/doi/10.1234/test?from_pdf=1", { method: "POST" }),
+			env,
+			submit,
+		)
+
+		expect(response.status).toBe(500)
+		expect(await response.text()).toBe("Internal Server Error")
+	})
 })

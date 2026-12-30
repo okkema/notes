@@ -1,29 +1,9 @@
 import { Marked } from "marked"
 import type { R2ObjectBody } from "@cloudflare/workers-types"
 import type { Environment } from "./environment"
-
-const HTML_ESCAPES: Record<string, string> = {
-	"&": "&amp;",
-	"<": "&lt;",
-	">": "&gt;",
-	'"': "&quot;",
-	"'": "&#39;",
-}
-
-function escapeHtml(value: string): string {
-	return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char])
-}
-
-function parseFrontmatter(text: string): { meta: Record<string, string>, body: string } {
-	const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/)
-	if (!match) return { meta: {}, body: text }
-	const meta: Record<string, string> = {}
-	for (const line of match[1].split(/\r?\n/)) {
-		const field = line.match(/^([a-z_]+):\s*"?(.*?)"?\s*$/i)
-		if (field) meta[field[1]] = field[2]
-	}
-	return { meta, body: text.slice(match[0].length) }
-}
+import { escapeHtml, isHttpUrl, parseFrontmatter } from "./frontmatter"
+import { DOI_PATTERN } from "./ocr"
+import { encodeDoi, privateOrigin } from "./url"
 
 const marked = new Marked({
 	renderer: {
@@ -35,11 +15,15 @@ const marked = new Marked({
 		},
 		link({ href, title, tokens }) {
 			const text = this.parser.parseInline(tokens)
-			if (!/^https?:\/\//i.test(href)) return text
+			if (!isHttpUrl(href)) return text
 			return `<a href="${escapeHtml(href)}"${title ? ` title="${escapeHtml(title)}"` : ""}>${text}</a>`
 		},
 	},
 })
+
+function externalLink(href: string | undefined, label: string): string {
+	return href && isHttpUrl(href) ? `<a href="${escapeHtml(href)}">${label}</a>` : ""
+}
 
 const STYLES = `
 	:root { color-scheme: light dark; }
@@ -51,22 +35,33 @@ const STYLES = `
 	.frontmatter dt { color: #888; }
 	.frontmatter dd { margin: 0; overflow-wrap: anywhere; }
 	a { color: #4a90d9; }
+	.actions { display: flex; align-items: center; gap: 1rem; font-size: 0.85rem; margin-top: 0.75rem; }
+	.actions form { margin: 0; }
+	.actions button { font: inherit; color: #4a90d9; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 	h2 { font-size: 1rem; color: #888; font-weight: 500; margin-top: 2rem; }
 	p { overflow-wrap: anywhere; }
 	@media print { body { max-width: none; } header { display: none; } }
 `
 
-function renderMarkdown(text: string): string {
+function renderMarkdown(text: string, origin: string): string {
 	const { meta, body } = parseFrontmatter(text)
 	const title = meta.title || "Notes"
 	const byline = [meta.authors, meta.journal, meta.year].filter(Boolean).map(escapeHtml).join(" · ")
-	const links = [
-		meta.pdf ? `<a href="${escapeHtml(meta.pdf)}">PDF</a>` : "",
-		meta.url ? `<a href="${escapeHtml(meta.url)}">DOI</a>` : "",
-	].filter(Boolean).join(" · ")
+	const links = [externalLink(meta.pdf, "PDF"), externalLink(meta.url, "DOI")]
+		.filter(Boolean).join(" · ")
 	const fields = Object.entries(meta)
-		.map(([key, value]) => `<dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`)
+		.map(([key, value]) => {
+			const content = isHttpUrl(value)
+				? `<a href="${escapeHtml(value)}">${escapeHtml(value)}</a>`
+				: escapeHtml(value)
+			return `<dt>${escapeHtml(key)}</dt><dd>${content}</dd>`
+		})
 		.join("")
+	const root = privateOrigin(origin)
+	const indexLink = `<a href="${escapeHtml(root)}/">Index</a>`
+	const reprocess = DOI_PATTERN.test(meta.doi)
+		? `<form method="post" action="${escapeHtml(`${root}/doi/${encodeDoi(meta.doi)}?from_pdf=1`)}"><button type="submit">Reprocess from PDF</button></form>`
+		: ""
 	return `<!doctype html>
 <html lang="en">
 <head>
@@ -81,6 +76,7 @@ function renderMarkdown(text: string): string {
 ${byline ? `<p class="meta">${byline}</p>` : ""}
 ${links ? `<p class="meta">${links}</p>` : ""}
 ${fields ? `<dl class="frontmatter">${fields}</dl>` : ""}
+<nav class="actions">${indexLink}${reprocess}</nav>
 </header>
 <main>${marked.parse(body)}</main>
 </body>
@@ -88,7 +84,7 @@ ${fields ? `<dl class="frontmatter">${fields}</dl>` : ""}
 `
 }
 
-export async function fetchNotebook(base: string, pathname: string, env: Environment): Promise<Response> {
+export async function fetchFile(base: string, origin: string, env: Environment): Promise<Response> {
 	let html: R2ObjectBody | null
 	html = await env.BUCKET.get(base)
 	if (!html) html = await env.BUCKET.get(`${base}.html`)
@@ -103,7 +99,7 @@ export async function fetchNotebook(base: string, pathname: string, env: Environ
 	}
 	const markdown = await env.BUCKET.get(`${base}.md`)
 	if (markdown) {
-		return new Response(renderMarkdown(await markdown.text()), {
+		return new Response(renderMarkdown(await markdown.text(), origin), {
 			headers: {
 				"Content-Type": "text/html; charset=utf-8",
 				"etag": markdown.httpEtag,
