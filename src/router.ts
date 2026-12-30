@@ -17,15 +17,13 @@ export async function handleRequest(
 	const subdomain = parts.shift()
 	const root = parts.join(".")
 	const base = `${subdomain}${pathname.replace(/\/$/, "")}` // remove trailing slash
-	if (subdomain === "public") {
-		if (pathname === "/icons/icon-192.png") return fetchIcon(192)
-		if (pathname === "/icons/icon-512.png") return fetchIcon(512)
-	}
 	if (subdomain === "private") {
 		if (request.method === "POST" && pathname.startsWith("/doi/"))
 			return fetchOcr(request, env, submit)
 		if (pathname === "/manifest.webmanifest") return fetchManifest()
 		if (pathname === "/sw.js") return fetchServiceWorker()
+		if (pathname === "/icons/icon-192.png") return fetchIcon(192)
+		if (pathname === "/icons/icon-512.png") return fetchIcon(512)
 		if (pathname === "/share") {
 			if (request.method === "POST") return handleShare(request, submit)
 			if (request.method === "GET") return fetchInstallPage()

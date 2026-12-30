@@ -68,13 +68,17 @@ module "worker" {
 
 module "application" {
   source     = "app.terraform.io/okkema/application/cloudflare"
-  version    = "~> 1.0"
+  version    = "~> 1.3"
   depends_on = [module.worker, module.role]
 
   account_id = var.cloudflare_account_id
   zone_id    = var.cloudflare_zone_id
   name       = "private.${var.github_repository}"
   role       = local.role
+
+  # Chrome's WebAPK server fetches these without the user's Access session.
+  # /share POST, /doi/*, and notebooks stay protected.
+  bypass_paths = ["/manifest.webmanifest", "/sw.js", "/icons/*"]
 }
 
 module "role" {
