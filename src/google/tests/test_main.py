@@ -1,7 +1,8 @@
 from io import BytesIO
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
+import requests
 from flask import Flask, request
 
 import main
@@ -30,3 +31,15 @@ def test_ocr_paper_downloads_pdf_from_doi_and_ignores_uploads(
     assert status == ("OK", 201)
     mock_download.assert_called_once_with("10.1000/example", None)
     mock_upload.assert_any_call("private/doi/10.1000/example.pdf", b"%PDF-1.4 downloaded")
+
+
+@patch("unpaywall.requests.get")
+def test_ocr_paper_returns_422_when_unpaywall_returns_404(mock_get, app):
+    mock_get.return_value.raise_for_status.side_effect = requests.exceptions.HTTPError(
+        "404 Client Error: Not Found", response=Mock(status_code=404)
+    )
+    data = {"doi": "10.1000/example"}
+    with app.test_request_context("/ocr", method="POST", data=data, content_type="multipart/form-data"):
+        status = main.ocr_paper(request)
+
+    assert status == ("No open access PDF found", 422)
