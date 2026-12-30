@@ -17,6 +17,7 @@ const MANIFEST = {
 		params: {
 			title: "title",
 			text: "text",
+			files: [{ name: "file", accept: "application/pdf" }],
 		},
 	},
 }
@@ -55,5 +56,5 @@ export function fetchServiceWorker(): Response {
 
 export function fetchInstallPage(): Response {
 	return htmlPage("Notes", `<h1>Notes</h1>
-<p>Install this site from your browser menu ("Add to Home screen" / "Install app"), then share a DOI link from any app using <strong>Notes</strong> in the share sheet. The PDF is downloaded automatically.</p>`)
+<p>Install this site from your browser menu ("Add to Home screen" / "Install app"), then share a DOI link or PDF file from any app using <strong>Notes</strong> in the share sheet. PDFs are downloaded automatically when possible.</p>`)
 }

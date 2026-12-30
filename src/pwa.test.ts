@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { fetchInstallPage, fetchManifest, fetchServiceWorker } from "./pwa"
 
 describe("pwa", () => {
-	it("serves a manifest with private 192 and 512 icons, black colors, and a text-only share target", async () => {
+	it("serves a manifest with private 192 and 512 icons, black colors, and a share target accepting PDF files", async () => {
 		const response = await fetchManifest()
 		expect(response.headers.get("Content-Type")).toBe("application/manifest+json")
 		const manifest = await response.json()
@@ -32,6 +32,7 @@ describe("pwa", () => {
 			params: {
 				title: "title",
 				text: "text",
+				files: [{ name: "file", accept: "application/pdf" }],
 			},
 		})
 	})
