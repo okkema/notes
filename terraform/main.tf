@@ -34,7 +34,8 @@ module "bucket" {
 }
 
 module "bucket_key" {
-  source      = "./bucket_key"
+  source      = "app.terraform.io/okkema/bucket_key/cloudflare"
+  version     = "~> 0.1"
   account_id  = var.cloudflare_account_id
   bucket_name = module.bucket.id
   name        = var.github_repository
